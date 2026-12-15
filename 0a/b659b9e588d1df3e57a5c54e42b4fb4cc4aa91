@@ -1,0 +1,35 @@
+absurdly-goud-obsidian/assets/coins/foreign-coins.svg
+  h_7ac4b09078689d 1-204
+absurdly-goud-obsidian/assets/coins/rsa-coins-1-cent.svg
+  h_7ac4b09078689d 1-242
+absurdly-goud-obsidian/assets/coins/rsa-coins-1-rand.svg
+  h_7ac4b09078689d 1-214
+absurdly-goud-obsidian/assets/coins/rsa-coins-10-cent.svg
+  h_7ac4b09078689d 1-192
+absurdly-goud-obsidian/assets/coins/rsa-coins-2-rand.svg
+  h_7ac4b09078689d 1-213
+absurdly-goud-obsidian/assets/coins/rsa-coins-20-cent.svg
+  h_7ac4b09078689d 1-263
+absurdly-goud-obsidian/assets/coins/rsa-coins-5-cent.svg
+  h_7ac4b09078689d 1-234
+absurdly-goud-obsidian/assets/coins/rsa-coins-5-rand.svg
+  h_7ac4b09078689d 1-208
+absurdly-goud-obsidian/assets/coins/rsa-coins-50-cent.svg
+  h_7ac4b09078689d 1-263
+"absurdly-goud-obsidian/posts/2026/12/2026-12-13 Cool Coins.md"
+  h_7ac4b09078689d 1-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0ab659b9e588d1df3e57a5c54e42b4fb4cc4aa91",
+  "prompts": {},
+  "humans": {
+    "h_1197a506f6c7d6": {
+      "author": "Alex Blake-Goudemond <alexgoudemond@gmail.com>"
+    },
+    "h_7ac4b09078689d": {
+      "author": "Alex Blake-Goudemond <alex.blake.goudemond@gmail.com>"
+    }
+  }
+}
