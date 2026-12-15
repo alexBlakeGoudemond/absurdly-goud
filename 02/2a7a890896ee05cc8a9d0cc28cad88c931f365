@@ -1,0 +1,58 @@
+scripts/obsidian_to_jekyll.py
+  s_4a649c9aac11df::t_c856c98c7e5d06 179,210-214
+  s_4a649c9aac11df::t_4600793c1715fc 22,153-157,178,198-209
+  s_2fb506533db779::t_671f9f75a4ca44 143,152
+  s_4a649c9aac11df::t_6e4b47c1bdc837 158-160
+  s_4a649c9aac11df::t_520a36dd996b52 161-162
+requirements.txt
+  s_4a649c9aac11df::t_4600793c1715fc 6-9
+scripts/parsing_markdown/site_sync.py
+  s_2fb506533db779::t_b9d9729fbbabbc 40
+  s_4a649c9aac11df::t_4600793c1715fc 41-44,64-66
+  s_4a649c9aac11df::t_7dd7efa42f8b90 67
+tests/obsidian_to_jekyll/test_obsidian_to_jekyll_generating_site_src.py
+  s_4a649c9aac11df::t_c856c98c7e5d06 340-342,355
+  s_4a649c9aac11df::t_774061386e7b6e 4,234-235,237,243-244,251-255,261,276,282-286,288,294-298,301-302,305,311-315,323,325,328-339,343-354,356-358
+  s_4a649c9aac11df::t_d1c965f2eea162 238-242
+  s_4a649c9aac11df::t_453c40e7e7251e 269-273,319-322,326
+scripts/parsing_markdown/image_conversion.py
+  s_4a649c9aac11df::t_4600793c1715fc 1-27,31
+  s_4a649c9aac11df::t_139c488bbc9449 28-30
+tests/parsing_markdown/test_image_conversion.py
+  s_4a649c9aac11df::t_453c40e7e7251e 1-65
+tests/obsidian_to_jekyll/test_obsidian_to_jekyll_run.py
+  s_4a649c9aac11df::t_30e77be4cdcc4a 72,76,93,100,104,115,136,139
+  s_4a649c9aac11df::t_6321ed6f170105 177,204,233,251,254,270,273
+  s_4a649c9aac11df::t_3b41bf38e8faf1 5,31-35
+  s_4a649c9aac11df::t_7c5ff272fd9bff 57,62
+  s_4a649c9aac11df::t_200e352cbc18ee 36-37,49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "022a7a890896ee05cc8a9d0cc28cad88c931f365",
+  "prompts": {},
+  "humans": {
+    "h_1197a506f6c7d6": {
+      "author": "Alex Blake-Goudemond <alexgoudemond@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_2fb506533db779": {
+      "agent_id": {
+        "tool": "github-copilot-jetbrains",
+        "id": "1797308463335",
+        "model": "unknown"
+      },
+      "human_author": "Alex Blake-Goudemond <alex.blake.goudemond@gmail.com>"
+    },
+    "s_4a649c9aac11df": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "33b9a385-76c3-449a-9adb-9788be51de18",
+        "model": "unknown"
+      },
+      "human_author": "Alex Blake-Goudemond <alex.blake.goudemond@gmail.com>"
+    }
+  }
+}
