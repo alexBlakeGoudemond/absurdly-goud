@@ -1,10 +1,13 @@
 FROM ruby:3.3.14
 
-# Install Python (for the Obsidian converter), image libs, and basic utilities
+# Install Python (for the Obsidian converter) and image conversion tools
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 python3-pip ca-certificates \
-    && rm -rf /var/lib/apt/lists/* \
-    && python3 -m pip install --break-system-packages --no-cache-dir Pillow PyYAML
+    && apt-get install -y --no-install-recommends \
+        python3 python3-pip ca-certificates imagemagick webp \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt /tmp/requirements.txt
+RUN python3 -m pip install --break-system-packages --no-cache-dir -r /tmp/requirements.txt
 
 WORKDIR /_site
 
