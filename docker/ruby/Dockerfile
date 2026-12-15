@@ -3,7 +3,7 @@ FROM ruby:3.3.14
 # Install Python (for the Obsidian converter) and image conversion tools
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        python3 python3-pip ca-certificates imagemagick webp fonts-dejavu-core \
+        python3 python3-pip ca-certificates imagemagick webp fonts-dejavu-core libcairo2 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt /tmp/requirements.txt
