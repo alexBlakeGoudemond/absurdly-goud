@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from textwrap import dedent
+from unittest.mock import patch
 
 from scripts.obsidian_to_jekyll import (
     ObsidianToJekyllConverter,
@@ -27,6 +28,13 @@ class TestRunEndToEnd(unittest.TestCase):
         self.source.mkdir()
         # output dir intentionally NOT pre-created — run() should create it
 
+    def run_converter(self, converter):
+        def fake_conversion(source, dest):
+            dest.write_bytes(b"webp")
+
+        with patch("scripts.obsidian_to_jekyll.convert_image_to_webp", side_effect=fake_conversion):
+            converter.run()
+
     def test_run_produces_expected_output_tree(self):
         about_dir = self.vault / "about"
         about_dir.mkdir()
@@ -38,7 +46,7 @@ class TestRunEndToEnd(unittest.TestCase):
         (self.source / "CNAME").write_text("example.com", encoding="utf-8")
 
         converter = ObsidianToJekyllConverter(self.vault, self.output, self.source)
-        converter.run()
+        self.run_converter(converter)
 
         about = (self.output / "about" / "about.md").read_text(encoding="utf-8")
         self.assertIn("permalink: /about/", about)
@@ -46,12 +54,12 @@ class TestRunEndToEnd(unittest.TestCase):
         # photo.png sits at the vault root (no parent dir), so it lands
         # directly under assets/ with no bucket, and the resolved src
         # reflects that.
-        self.assertIn('src="assets/photo.png"', about)
+        self.assertIn('src="assets/photo.webp"', about)
 
         hello = (self.output / "_posts" / "hello.md").read_text(encoding="utf-8")
         self.assertIn("{% link about/about.md %}", hello)
 
-        self.assertTrue((self.output / "assets" / "photo.png").exists())
+        self.assertTrue((self.output / "assets" / "photo.webp").exists())
         self.assertTrue((self.output / "CNAME").exists())
         self.assertTrue((self.output / MANIFEST_FILENAME).exists())
 
@@ -61,11 +69,11 @@ class TestRunEndToEnd(unittest.TestCase):
         (about_dir / "about.md").write_text("About me", encoding="utf-8")
 
         first_converter = ObsidianToJekyllConverter(self.vault, self.output, self.source)
-        first_converter.run()
+        self.run_converter(first_converter)
         first_output = (self.output / "about" / "about.md").read_text(encoding="utf-8")
 
         second_converter = ObsidianToJekyllConverter(self.vault, self.output, self.source)
-        second_converter.run()
+        self.run_converter(second_converter)
         second_output = (self.output / "about" / "about.md").read_text(encoding="utf-8")
 
         self.assertEqual(first_output, second_output)
@@ -82,18 +90,18 @@ class TestRunEndToEnd(unittest.TestCase):
         )
 
         converter = ObsidianToJekyllConverter(self.vault, self.output, self.source)
-        converter.run()
+        self.run_converter(converter)
 
         note = (self.output / "journey" / "whiteboard" / "website-whiteboard.excalidraw.md").read_text(encoding="utf-8")
         self.assertNotIn('"type":"excalidraw"', note)
         self.assertIn("{% include figure.html", note)
         # The SVG lives under vault/journey/whiteboard/, so it's bucketed
         # into assets/journey/, and the resolved src reflects that bucket.
-        self.assertIn('src="assets/journey/website-whiteboard.excalidraw.svg"', note)
+        self.assertIn('src="assets/journey/website-whiteboard.excalidraw.webp"', note)
         self.assertIn("layout: section", note)
 
         self.assertTrue(
-            (self.output / "assets" / "journey" / "website-whiteboard.excalidraw.svg").exists()
+            (self.output / "assets" / "journey" / "website-whiteboard.excalidraw.webp").exists()
         )
 
     def test_replacing_excalidraw_note_does_not_create_svg(self):
@@ -104,7 +112,7 @@ class TestRunEndToEnd(unittest.TestCase):
         )
 
         converter = ObsidianToJekyllConverter(self.vault, self.output, self.source)
-        converter.run()
+        self.run_converter(converter)
 
         note = (self.output / "journey" / "whiteboard" / "website-whiteboard.excalidraw.md").read_text(encoding="utf-8")
         self.assertNotIn('"type":"excalidraw"', note)
@@ -125,10 +133,10 @@ class TestRunEndToEnd(unittest.TestCase):
         (buttons_dir / "free-real-estate.svg").write_text("<svg></svg>", encoding="utf-8")
 
         converter = ObsidianToJekyllConverter(self.vault, self.output, self.source)
-        converter.run()
+        self.run_converter(converter)
 
         self.assertTrue(
-            (self.output / "assets" / "88x31" / "free-real-estate.svg").exists()
+            (self.output / "assets" / "88x31" / "free-real-estate.webp").exists()
         )
         self.assertFalse(
             (self.output / "88x31" / "memes-as-buttons" / "free-real-estate.svg").exists()
@@ -166,7 +174,7 @@ class TestRunEndToEnd(unittest.TestCase):
         )
 
         converter = ObsidianToJekyllConverter(self.vault, self.output, self.source)
-        converter.run()
+        self.run_converter(converter)
 
         self.assertTrue((self.output / "_data" / "image_popups.yml").exists())
         self.assertFalse((self.output / "data").exists())
@@ -193,7 +201,7 @@ class TestRunEndToEnd(unittest.TestCase):
         )
 
         converter = ObsidianToJekyllConverter(self.vault, self.output, self.source)
-        converter.run()
+        self.run_converter(converter)
 
         about = (self.output / "about" / "about.md").read_text(encoding="utf-8")
         self.assertIn('popup_src="https://knowyourmeme.com/memes/free-real-estate"', about)
@@ -222,7 +230,7 @@ class TestRunEndToEnd(unittest.TestCase):
         )
 
         converter = ObsidianToJekyllConverter(self.vault, self.output, self.source)
-        converter.run()
+        self.run_converter(converter)
 
         about = (self.output / "about" / "about.md").read_text(encoding="utf-8")
         self.assertIn('popup_preview="https://example.com/original.jpg"', about)
@@ -240,10 +248,10 @@ class TestRunEndToEnd(unittest.TestCase):
         )
 
         converter = ObsidianToJekyllConverter(self.vault, self.output, self.source)
-        converter.run()
+        self.run_converter(converter)
 
         about = (self.output / "about" / "about.md").read_text(encoding="utf-8")
-        self.assertIn('popup_preview="assets/88x31/calculating-puzzled.gif"', about)
+        self.assertIn('popup_preview="assets/88x31/calculating-puzzled.webp"', about)
 
     def test_inline_image_with_no_popup_entry_falls_back_end_to_end(self):
         buttons_dir = self.vault / "assets" / "88x31" / "buttons-memes"
@@ -259,10 +267,10 @@ class TestRunEndToEnd(unittest.TestCase):
 
         # No data/image_popups.yml at all in this vault run.
         converter = ObsidianToJekyllConverter(self.vault, self.output, self.source)
-        converter.run()
+        self.run_converter(converter)
 
         about = (self.output / "about" / "about.md").read_text(encoding="utf-8")
-        self.assertIn('popup_src="assets/88x31/calculating-puzzled.gif"', about)
+        self.assertIn('popup_src="assets/88x31/calculating-puzzled.webp"', about)
         self.assertIn('popup_blurb="No details yet"', about)
 
 

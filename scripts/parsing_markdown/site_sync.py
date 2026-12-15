@@ -37,9 +37,11 @@ class SiteSync:
         """Persist this run's manifest to disk, so the next run can diff against it."""
         save_manifest(self.manifest_path, self.new_manifest)
 
-    def sync_file(self, source_path: Path, dest_path: Path) -> None:
-        """Copy source_path to dest_path only if content changed since last run.
-        Manifest is keyed by SOURCE path so renames (same source, new dest) are detectable."""
+    def sync_file(self, source_path: Path, dest_path: Path,
+                  transform: Callable[[Path, Path], None] | None = None) -> None:
+        """Sync source_path to dest_path only if content changed since last run.
+        Manifest is keyed by SOURCE path so renames (same source, new dest) are detectable.
+        An optional transform writes the destination instead of a byte-for-byte copy."""
         source_key = str(source_path)
         current_hash = sha256(source_path)
         old_entry = self.old_manifest.get(source_key)
@@ -59,7 +61,10 @@ class SiteSync:
             return
 
         dest_path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source_path, dest_path)
+        if transform is None:
+            shutil.copy2(source_path, dest_path)
+        else:
+            transform(source_path, dest_path)
         print(f"Synced (changed): '{source_path}' -> '{dest_path}'")
         self.new_manifest[source_key] = create_manifest_entry(source_path, dest_path)
         self.changed_dest_paths.append(dest_path)

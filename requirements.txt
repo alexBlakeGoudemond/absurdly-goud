@@ -3,6 +3,10 @@ PyYAML>=6.0
 
 # Image Processing (88x31 button generator)
 Pillow>=10.0.0
+Wand>=0.6.13
+
+# System tools required by vault image conversion (install separately):
+# ImageMagick `magick` CLI and WebP `gif2webp` CLI
 
 # Testing
 pytest>=8.0.0

@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import test_helpers
 from scripts.obsidian_to_jekyll import (
@@ -230,24 +231,34 @@ class TestCopyVaultImagesIntoAssetsDirectory(unittest.TestCase):
         buttons_dir.mkdir(parents=True)
         (buttons_dir / "free-real-estate.svg").write_text("<svg></svg>", encoding="utf-8")
 
-        self.converter.copy_vault_images_into_assets_directory()
+        def fake_magick(command, check):
+            Path(command[-1]).write_bytes(b"webp")
 
-        self.assertTrue(
-            (self.converter.output_location / "assets" / "88x31" / "free-real-estate.svg").exists()
-        )
+        with patch("scripts.parsing_markdown.image_conversion.subprocess.run", side_effect=fake_magick):
+            def fake_conversion(source, dest):
+                dest.write_bytes(b"webp")
+
+            with patch("scripts.obsidian_to_jekyll.convert_image_to_webp", side_effect=fake_conversion):
+                self.converter.copy_vault_images_into_assets_directory()
+
+        self.assertTrue((self.converter.output_location / "assets" / "88x31" / "free-real-estate.webp").exists())
 
     def test_vault_images_inside_assets_directory_are_not_copied_as_asset_asset_image(self):
         buttons_dir = self.converter.obsidian_vault_location / "assets" / "88x31" / "memes-as-buttons"
         buttons_dir.mkdir(parents=True)
         (buttons_dir / "free-real-estate.svg").write_text("<svg></svg>", encoding="utf-8")
 
-        self.converter.copy_vault_images_into_assets_directory()
+        def fake_magick(command, check):
+            Path(command[-1]).write_bytes(b"webp")
+
+        with patch("scripts.parsing_markdown.image_conversion.subprocess.run", side_effect=fake_magick):
+            self.converter.copy_vault_images_into_assets_directory()
 
         self.assertFalse(
             (self.converter.output_location / "assets" / "assets" / "88x31" / "free-real-estate.svg").exists()
         )
         self.assertTrue(
-            (self.converter.output_location / "assets" / "88x31" / "free-real-estate.svg").exists()
+            (self.converter.output_location / "assets" / "88x31" / "free-real-estate.webp").exists()
         )
 
     def test_deeply_nested_image_is_flattened_into_top_level_bucket(self):
@@ -255,43 +266,96 @@ class TestCopyVaultImagesIntoAssetsDirectory(unittest.TestCase):
         posts_dir.mkdir(parents=True)
         (posts_dir / "pagination-test-screenshot.png").write_bytes(b"fake-png-bytes")
 
-        self.converter.copy_vault_images_into_assets_directory()
+        def fake_conversion(source, dest):
+            dest.write_bytes(b"webp")
+
+        with patch("scripts.obsidian_to_jekyll.convert_image_to_webp", side_effect=fake_conversion):
+            self.converter.copy_vault_images_into_assets_directory()
 
         self.assertTrue(
-            (self.converter.output_location / "assets" / "posts" / "pagination-test-screenshot.png").exists()
+            (self.converter.output_location / "assets" / "posts" / "pagination-test-screenshot.webp").exists()
         )
 
     def test_root_level_image_has_no_parent_directory_bucket(self):
         (self.converter.obsidian_vault_location / "favicon.svg").write_text("<svg></svg>", encoding="utf-8")
 
-        self.converter.copy_vault_images_into_assets_directory()
+        def fake_magick(command, check):
+            Path(command[-1]).write_bytes(b"webp")
 
-        self.assertTrue((self.converter.output_location / "assets" / "favicon.svg").exists())
+        with patch("scripts.parsing_markdown.image_conversion.subprocess.run", side_effect=fake_magick):
+            self.converter.copy_vault_images_into_assets_directory()
+
+        self.assertTrue((self.converter.output_location / "assets" / "favicon.webp").exists())
 
     def test_unchanged_image_is_skipped_on_recurring_run(self):
         buttons_dir = self.converter.obsidian_vault_location / "88x31" / "memes-as-buttons"
         buttons_dir.mkdir(parents=True)
         (buttons_dir / "free-real-estate.svg").write_text("<svg></svg>", encoding="utf-8")
-        self.converter.copy_vault_images_into_assets_directory()  # first-time setup
+        def fake_magick(command, check):
+            Path(command[-1]).write_bytes(b"webp")
+
+        with patch("scripts.parsing_markdown.image_conversion.subprocess.run", side_effect=fake_magick):
+            self.converter.copy_vault_images_into_assets_directory()  # first-time setup
 
         start_next_run(self.converter)  # recurring setup: persist + reload from disk
-        self.converter.copy_vault_images_into_assets_directory()  # unchanged content
+        with patch("scripts.parsing_markdown.image_conversion.subprocess.run") as run:
+            self.converter.copy_vault_images_into_assets_directory()  # unchanged content
 
         self.assertEqual(self.converter.site_sync.changed_dest_paths, [])
+        run.assert_not_called()
 
     def test_changed_image_is_recopied_on_recurring_run(self):
         image = self.converter.obsidian_vault_location / "88x31" / "free-real-estate.svg"
         image.parent.mkdir(parents=True)
         image.write_text("original", encoding="utf-8")
-        self.converter.copy_vault_images_into_assets_directory()
+        def fake_magick(command, check):
+            Path(command[-1]).write_bytes(b"webp")
+
+        with patch("scripts.parsing_markdown.image_conversion.subprocess.run", side_effect=fake_magick):
+            self.converter.copy_vault_images_into_assets_directory()
 
         start_next_run(self.converter)
         image.write_text("updated", encoding="utf-8")
-        self.converter.copy_vault_images_into_assets_directory()
+        def fake_magick(command, check):
+            Path(command[-1]).write_bytes(b"updated-webp")
 
-        dest = self.converter.output_location / "assets" / "88x31" / "free-real-estate.svg"
-        self.assertEqual(dest.read_text(encoding="utf-8"), "updated")
+        with patch("scripts.parsing_markdown.image_conversion.subprocess.run", side_effect=fake_magick) as run:
+            self.converter.copy_vault_images_into_assets_directory()
+
+        dest = self.converter.output_location / "assets" / "88x31" / "free-real-estate.webp"
+        self.assertEqual(dest.read_bytes(), b"updated-webp")
         self.assertIn(dest, self.converter.site_sync.changed_dest_paths)
+        run.assert_called_once()
+
+    def test_image_with_conflicting_webp_output_name_is_rejected(self):
+        buttons_dir = self.converter.obsidian_vault_location / "88x31"
+        buttons_dir.mkdir()
+        (buttons_dir / "button.svg").write_text("<svg/>", encoding="utf-8")
+        (buttons_dir / "button.png").write_bytes(b"not-a-real-png")
+
+        with self.assertRaisesRegex(ValueError, "same output"):
+            self.converter.copy_vault_images_into_assets_directory()
+
+    def test_run_rewrites_original_svg_wikilink_to_generated_webp(self):
+        note_dir = self.converter.obsidian_vault_location / "notes"
+        note_dir.mkdir()
+        (note_dir / "post.md").write_text(
+            "![[diagram.svg]]", encoding="utf-8"
+        )
+        (self.converter.obsidian_vault_location / "diagram.svg").write_text(
+            "<svg></svg>", encoding="utf-8"
+        )
+
+        def fake_magick(command, check):
+            Path(command[-1]).write_bytes(b"webp")
+
+        with patch("scripts.parsing_markdown.image_conversion.subprocess.run", side_effect=fake_magick):
+            self.converter.run()
+
+        output_note = (self.converter.output_location / "notes" / "post.md").read_text(encoding="utf-8")
+        self.assertIn('src="assets/diagram.webp"', output_note)
+        self.assertTrue((self.converter.output_location / "assets" / "diagram.webp").exists())
+        self.assertFalse((self.converter.output_location / "assets" / "diagram.svg").exists())
 
     def test_non_image_files_are_ignored(self):
         notes_dir = self.converter.obsidian_vault_location / "about"
