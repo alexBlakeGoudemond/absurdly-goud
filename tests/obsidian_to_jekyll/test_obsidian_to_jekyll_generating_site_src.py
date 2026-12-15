@@ -241,7 +241,9 @@ class TestCopyVaultImagesIntoAssetsDirectory(unittest.TestCase):
             with patch("scripts.obsidian_to_jekyll.convert_image_to_webp", side_effect=fake_conversion):
                 self.converter.copy_vault_images_into_assets_directory()
 
-        self.assertTrue((self.converter.output_location / "assets" / "88x31" / "free-real-estate.webp").exists())
+        self.assertTrue(
+            (self.converter.output_location / "assets" / "88x31" / "free-real-estate-from-svg.webp").exists()
+        )
 
     def test_vault_images_inside_assets_directory_are_not_copied_as_asset_asset_image(self):
         buttons_dir = self.converter.obsidian_vault_location / "assets" / "88x31" / "memes-as-buttons"
@@ -258,7 +260,10 @@ class TestCopyVaultImagesIntoAssetsDirectory(unittest.TestCase):
             (self.converter.output_location / "assets" / "assets" / "88x31" / "free-real-estate.svg").exists()
         )
         self.assertTrue(
-            (self.converter.output_location / "assets" / "88x31" / "free-real-estate.webp").exists()
+            (
+                self.converter.output_location / "assets" / "88x31"
+                / "free-real-estate-from-svg.webp"
+            ).exists()
         )
 
     def test_deeply_nested_image_is_flattened_into_top_level_bucket(self):
@@ -285,7 +290,7 @@ class TestCopyVaultImagesIntoAssetsDirectory(unittest.TestCase):
         with patch("scripts.parsing_markdown.image_conversion.subprocess.run", side_effect=fake_magick):
             self.converter.copy_vault_images_into_assets_directory()
 
-        self.assertTrue((self.converter.output_location / "assets" / "favicon.webp").exists())
+        self.assertTrue((self.converter.output_location / "assets" / "favicon-from-svg.webp").exists())
 
     def test_unchanged_image_is_skipped_on_recurring_run(self):
         buttons_dir = self.converter.obsidian_vault_location / "88x31" / "memes-as-buttons"
@@ -322,19 +327,28 @@ class TestCopyVaultImagesIntoAssetsDirectory(unittest.TestCase):
         with patch("scripts.parsing_markdown.image_conversion.subprocess.run", side_effect=fake_magick) as run:
             self.converter.copy_vault_images_into_assets_directory()
 
-        dest = self.converter.output_location / "assets" / "88x31" / "free-real-estate.webp"
+        dest = self.converter.output_location / "assets" / "88x31" / "free-real-estate-from-svg.webp"
         self.assertEqual(dest.read_bytes(), b"updated-webp")
         self.assertIn(dest, self.converter.site_sync.changed_dest_paths)
         run.assert_called_once()
 
-    def test_image_with_conflicting_webp_output_name_is_rejected(self):
+    def test_same_basename_images_get_distinct_format_specific_webp_names(self):
         buttons_dir = self.converter.obsidian_vault_location / "88x31"
         buttons_dir.mkdir()
         (buttons_dir / "button.svg").write_text("<svg/>", encoding="utf-8")
-        (buttons_dir / "button.png").write_bytes(b"not-a-real-png")
+        (buttons_dir / "button.gif").write_bytes(b"gif")
+        (buttons_dir / "button.png").write_bytes(b"png")
 
-        with self.assertRaisesRegex(ValueError, "same output"):
+        def fake_conversion(source, dest):
+            dest.write_bytes(source.suffix.encode())
+
+        with patch("scripts.obsidian_to_jekyll.convert_image_to_webp", side_effect=fake_conversion):
             self.converter.copy_vault_images_into_assets_directory()
+
+        output_dir = self.converter.output_location / "assets" / "88x31"
+        self.assertTrue((output_dir / "button.webp").exists())
+        self.assertTrue((output_dir / "button-from-svg.webp").exists())
+        self.assertTrue((output_dir / "button-from-gif.webp").exists())
 
     def test_run_rewrites_original_svg_wikilink_to_generated_webp(self):
         note_dir = self.converter.obsidian_vault_location / "notes"
@@ -353,8 +367,8 @@ class TestCopyVaultImagesIntoAssetsDirectory(unittest.TestCase):
             self.converter.run()
 
         output_note = (self.converter.output_location / "notes" / "post.md").read_text(encoding="utf-8")
-        self.assertIn('src="assets/diagram.webp"', output_note)
-        self.assertTrue((self.converter.output_location / "assets" / "diagram.webp").exists())
+        self.assertIn('src="assets/diagram-from-svg.webp"', output_note)
+        self.assertTrue((self.converter.output_location / "assets" / "diagram-from-svg.webp").exists())
         self.assertFalse((self.converter.output_location / "assets" / "diagram.svg").exists())
 
     def test_non_image_files_are_ignored(self):

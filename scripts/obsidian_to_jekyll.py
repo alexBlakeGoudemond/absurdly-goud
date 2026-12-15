@@ -18,8 +18,8 @@ from scripts.parsing_markdown.callouts import convert_obsidian_callouts_to_jekyl
 from scripts.parsing_markdown.codeblock_escaping import escape_markdown_code_blocks_for_jekyll
 from scripts.parsing_markdown.excalidraw_embeds import is_excalidraw_note, swap_excalidraw_note_with_image_embed
 from scripts.parsing_markdown.filenames import slugify_filename
-from scripts.parsing_markdown.image_popups import load_image_popup_entries
 from scripts.parsing_markdown.image_conversion import convert_image_to_webp
+from scripts.parsing_markdown.image_popups import load_image_popup_entries
 from scripts.parsing_markdown.jekyll_frontmatter import add_frontmatter_to_file
 from scripts.parsing_markdown.markdown_excerpt import add_excerpt_marker_to_file
 from scripts.parsing_markdown.markdown_images import (
@@ -173,6 +173,7 @@ class ObsidianToJekyllConverter:
                 except yaml.YAMLError as exc:
                     raise RuntimeError(f"Invalid Jekyll data YAML: '{data_file}'") from exc
 
+    # todo: refactor - getting long
     def copy_vault_images_into_assets_directory(self) -> None:
         assets_root = self.output_location / 'assets'
         output_sources: dict[Path, Path] = {}
@@ -195,10 +196,12 @@ class ObsidianToJekyllConverter:
                     # Image sits directly at the vault root, with no parent dir.
                     dest_dir = assets_root
                 dest_dir.mkdir(parents=True, exist_ok=True)
-                dest_path = (
-                    dest_dir / image_file.name
-                    if image_file.suffix.lower() == '.webp'
-                    else dest_dir / f'{image_file.stem}.webp'
+                suffix = image_file.suffix.lower()
+                format_suffix = f'-from-{suffix[1:]}' if suffix in {'.svg', '.gif'} else ''
+                dest_path = dest_dir / (
+                    image_file.name
+                    if suffix == '.webp'
+                    else f'{image_file.stem}{format_suffix}.webp'
                 )
                 previous_source = output_sources.get(dest_path)
                 if previous_source is not None and previous_source != image_file:
