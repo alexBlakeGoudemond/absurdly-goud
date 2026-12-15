@@ -1,0 +1,37 @@
+requirements.txt
+  s_4a649c9aac11df::t_68c2bcc9e2bb3c 7
+scripts/parsing_markdown/image_conversion.py
+  s_4a649c9aac11df::t_6b6641513d0b3d 5,7,18-19,22-23,25-31,45-47
+  s_4a649c9aac11df::t_68c2bcc9e2bb3c 10,48-69
+  s_4a649c9aac11df::t_d50ef63fd3bdbf 20-21
+tests/parsing_markdown/test_image_conversion.py
+  s_4a649c9aac11df::t_a1067418711d34 27
+  s_4a649c9aac11df::t_11977ed52247d0 39-47,52-53,55-56,58
+  s_4a649c9aac11df::t_d50ef63fd3bdbf 34-37,57
+  s_4a649c9aac11df::t_6454a6f5271cba 2,70
+  s_4a649c9aac11df::t_6b6641513d0b3d 31-33,38,48-51,54,59-61
+  s_4a649c9aac11df::t_68c2bcc9e2bb3c 62-69,71-79
+docker/ruby/Dockerfile
+  s_4a649c9aac11df::t_68c2bcc9e2bb3c 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d0b0622d0003cee5afd8ae91ab486def36cc00fa",
+  "prompts": {},
+  "humans": {
+    "h_1197a506f6c7d6": {
+      "author": "Alex Blake-Goudemond <alexgoudemond@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_4a649c9aac11df": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "33b9a385-76c3-449a-9adb-9788be51de18",
+        "model": "unknown"
+      },
+      "human_author": "Alex Blake-Goudemond <alex.blake.goudemond@gmail.com>"
+    }
+  }
+}
