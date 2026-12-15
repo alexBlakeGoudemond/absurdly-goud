@@ -1,0 +1,25 @@
+docker/ruby/Dockerfile
+  s_4a649c9aac11df::t_cd8a5030e78360 7
+  s_4a649c9aac11df::t_13462ac5b0c3e2 3,5-6,8-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5c6a844bc90489ae642a752d326988eaddada58d",
+  "prompts": {},
+  "humans": {
+    "h_1197a506f6c7d6": {
+      "author": "Alex Blake-Goudemond <alexgoudemond@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_4a649c9aac11df": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "33b9a385-76c3-449a-9adb-9788be51de18",
+        "model": "unknown"
+      },
+      "human_author": "Alex Blake-Goudemond <alex.blake.goudemond@gmail.com>"
+    }
+  }
+}
