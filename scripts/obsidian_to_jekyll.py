@@ -18,6 +18,7 @@ from scripts.parsing_markdown.callouts import convert_obsidian_callouts_to_jekyl
 from scripts.parsing_markdown.codeblock_escaping import escape_markdown_code_blocks_for_jekyll
 from scripts.parsing_markdown.excalidraw_embeds import is_excalidraw_note, swap_excalidraw_note_with_image_embed
 from scripts.parsing_markdown.filenames import slugify_filename
+from scripts.parsing_markdown.image_conversion import convert_image_to_webp
 from scripts.parsing_markdown.image_popups import load_image_popup_entries
 from scripts.parsing_markdown.jekyll_frontmatter import add_frontmatter_to_file
 from scripts.parsing_markdown.markdown_excerpt import add_excerpt_marker_to_file
@@ -139,6 +140,7 @@ class ObsidianToJekyllConverter:
         # assets/ tree, not just the images copied this run.
         note_path_lookup = build_note_path_lookup(self.site_sync.new_manifest, self.output_location)
         image_path_lookup = build_image_path_lookup(self.output_location / 'assets')
+        self.swap_assets_to_webp(image_path_lookup)
         image_popup_lookup = load_image_popup_entries(
             self.output_location / '_data' / self.IMAGE_POPUPS_DATA_FILENAME
         )
@@ -146,6 +148,17 @@ class ObsidianToJekyllConverter:
         self.parse_markdown_files_for_jekyll(note_path_lookup, image_path_lookup, image_popup_lookup)
         self.site_sync.prune_stale_files()
         self.site_sync.update_manifest()
+
+    def swap_assets_to_webp(self, image_path_lookup: dict[str, str]):
+        for source_path, entry in self.site_sync.new_manifest.items():
+            source = Path(source_path)
+            dest = Path(entry['dest'])
+            if (
+                    source.suffix.lower() in self.IMAGE_SUFFIXES
+                    and dest.suffix.lower() == '.webp'
+                    and dest.is_relative_to(self.output_location / 'assets')
+            ):
+                image_path_lookup[source.name] = dest.relative_to(self.output_location).as_posix()
 
     def validate_jekyll_data_yaml(self) -> None:
         """Fail early when a Jekyll _data YAML file cannot be parsed."""
@@ -160,8 +173,11 @@ class ObsidianToJekyllConverter:
                 except yaml.YAMLError as exc:
                     raise RuntimeError(f"Invalid Jekyll data YAML: '{data_file}'") from exc
 
+    # todo: refactor - getting long
     def copy_vault_images_into_assets_directory(self) -> None:
         assets_root = self.output_location / 'assets'
+        output_sources: dict[Path, Path] = {}
+        pending_images: list[tuple[Path, Path]] = []
         for glob_pattern in self.IMAGE_ASSET_GLOBS:
             for image_file in self.obsidian_vault_location.rglob(glob_pattern):
                 relative_path = image_file.relative_to(self.obsidian_vault_location)
@@ -180,7 +196,25 @@ class ObsidianToJekyllConverter:
                     # Image sits directly at the vault root, with no parent dir.
                     dest_dir = assets_root
                 dest_dir.mkdir(parents=True, exist_ok=True)
-                self.site_sync.sync_file(image_file, dest_dir / image_file.name)
+                suffix = image_file.suffix.lower()
+                format_suffix = f'-from-{suffix[1:]}' if suffix in {'.svg', '.gif'} else ''
+                dest_path = dest_dir / (
+                    image_file.name
+                    if suffix == '.webp'
+                    else f'{image_file.stem}{format_suffix}.webp'
+                )
+                previous_source = output_sources.get(dest_path)
+                if previous_source is not None and previous_source != image_file:
+                    raise ValueError(
+                        f"Multiple vault images convert to the same output '{dest_path}': "
+                        f"'{previous_source}' and '{image_file}'."
+                    )
+                output_sources[dest_path] = image_file
+                pending_images.append((image_file, dest_path))
+
+        for image_file, dest_path in pending_images:
+            dest_path.parent.mkdir(parents=True, exist_ok=True)
+            self.site_sync.sync_file(image_file, dest_path, transform=convert_image_to_webp)
 
     def parse_markdown_files_for_jekyll(
             self, note_path_lookup: dict[str, str],
