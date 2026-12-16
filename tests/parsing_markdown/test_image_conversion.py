@@ -1,6 +1,8 @@
 import tempfile
 import subprocess
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -15,20 +17,54 @@ class TestConvertImageToWebp(unittest.TestCase):
         self.addCleanup(self.tmp_dir.cleanup)
         self.tmp_path = Path(self.tmp_dir.name)
 
-    def test_svg_uses_requested_magick_command(self):
+    def test_svg_uses_inkscape_at_96_dpi_with_transparent_background(self):
         source = self.tmp_path / "diagram.svg"
         dest = self.tmp_path / "diagram.webp"
         source.write_text("<svg/>", encoding="utf-8")
 
-        with patch("scripts.parsing_markdown.image_conversion.subprocess.run") as run:
+        with (
+            patch(
+                "scripts.parsing_markdown.image_conversion.subprocess.run",
+                return_value=subprocess.CompletedProcess([], 0, stderr=""),
+            ) as run,
+            patch("scripts.parsing_markdown.image_conversion._save_png_as_webp") as save,
+        ):
             convert_image_to_webp(source, dest)
 
-        run.assert_called_once_with(
-            ["magick", "-font", "DejaVu-Sans", "-background", "none", str(source), str(dest)],
-            check=True,
+        command = run.call_args.args[0]
+        self.assertEqual(command[0:2], ["inkscape", str(source)])
+        self.assertEqual(command[2].split("=", 1)[0], "--export-filename")
+        self.assertEqual(command[3:], ["--export-dpi=96", "--export-background-opacity=0"])
+        self.assertEqual(
+            run.call_args.kwargs,
+            {"check": True, "capture_output": True, "text": True},
         )
+        save.assert_called_once_with(Path(command[2].split("=", 1)[1]), dest)
 
-    def test_svg_nan_values_are_sanitized_for_magick(self):
+    def test_svg_filters_known_inkscape_gtk_warnings(self):
+        source = self.tmp_path / "diagram.svg"
+        dest = self.tmp_path / "diagram.webp"
+        source.write_text("<svg/>", encoding="utf-8")
+        stderr = (
+            "** (inkscape:427): WARNING **: Failed to wrap object of type 'PangoFT2FontMap'.\n"
+            "** (inkscape:427): WARNING **: Failed to wrap object of type 'GtkRecentManager'.\n"
+            "inkscape: another useful diagnostic\n"
+        )
+        output = StringIO()
+
+        with (
+            patch(
+                "scripts.parsing_markdown.image_conversion.subprocess.run",
+                return_value=subprocess.CompletedProcess([], 0, stderr=stderr),
+            ),
+            patch("scripts.parsing_markdown.image_conversion._save_png_as_webp"),
+            redirect_stdout(output),
+        ):
+            convert_image_to_webp(source, dest)
+
+        self.assertEqual(output.getvalue(), "inkscape: another useful diagnostic\n")
+
+    def test_svg_nan_values_are_sanitized_for_inkscape(self):
         source = self.tmp_path / "diagram.svg"
         dest = self.tmp_path / "diagram.webp"
         source.write_text(
@@ -38,28 +74,32 @@ class TestConvertImageToWebp(unittest.TestCase):
 
         converted_source_text = []
 
-        def fake_magick(command, check):
-            converted_source_text.append(Path(command[5]).read_text(encoding="utf-8"))
+        def fake_inkscape(command, **_kwargs):
+            converted_source_text.append(Path(command[1]).read_text(encoding="utf-8"))
+            return subprocess.CompletedProcess(command, 0, stderr="")
 
-        with patch(
-            "scripts.parsing_markdown.image_conversion.subprocess.run",
-            side_effect=fake_magick,
-        ) as run:
+        with (
+            patch(
+                "scripts.parsing_markdown.image_conversion.subprocess.run",
+                side_effect=fake_inkscape,
+            ) as run,
+            patch("scripts.parsing_markdown.image_conversion._save_png_as_webp"),
+        ):
             convert_image_to_webp(source, dest)
 
         command = run.call_args.args[0]
-        self.assertEqual(command[0:5], ["magick", "-font", "DejaVu-Sans", "-background", "none"])
-        self.assertNotEqual(Path(command[5]), source)
-        self.assertEqual(Path(command[5]).name, source.name)
+        self.assertEqual(command[0], "inkscape")
+        self.assertNotEqual(Path(command[1]), source)
+        self.assertEqual(Path(command[1]).name, source.name)
         self.assertEqual(
             converted_source_text,
             [
                 '<svg><metadata>/nan+</metadata><g transform="rotate(0 0 0)"/></svg>',
             ],
         )
-        self.assertEqual(command[6], str(dest))
+        self.assertTrue(command[2].startswith("--export-filename="))
 
-    def test_svg_retries_with_cairosvg_when_magick_fails(self):
+    def test_svg_retries_with_cairosvg_when_inkscape_fails(self):
         source = self.tmp_path / "large.svg"
         dest = self.tmp_path / "large.webp"
         source.write_text("<svg/>", encoding="utf-8")
@@ -67,7 +107,7 @@ class TestConvertImageToWebp(unittest.TestCase):
         with (
             patch(
                 "scripts.parsing_markdown.image_conversion.subprocess.run",
-                side_effect=subprocess.CalledProcessError(1, ["magick"]),
+                side_effect=subprocess.CalledProcessError(1, ["inkscape"]),
             ),
             patch(
                 "scripts.parsing_markdown.image_conversion._convert_svg_with_cairosvg"

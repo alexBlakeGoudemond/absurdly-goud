@@ -7,7 +7,7 @@ Wand>=0.6.13
 CairoSVG>=2.7.1
 
 # System tools required by vault image conversion (install separately):
-# ImageMagick `magick` CLI and WebP `gif2webp` CLI
+# Inkscape `inkscape` CLI and WebP `gif2webp` CLI
 
 # Testing
 pytest>=8.0.0
