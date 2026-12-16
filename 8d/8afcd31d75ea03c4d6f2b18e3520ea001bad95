@@ -1,0 +1,36 @@
+docker/ruby/Dockerfile
+  s_4a649c9aac11df::t_9fc9199fab25ad 3
+tests/obsidian_to_jekyll/test_obsidian_to_jekyll_generating_site_src.py
+  s_4a649c9aac11df::t_10a1fc58576945 234-235,237-238
+  s_4a649c9aac11df::t_2469c4885d75f0 249-250,252,283-284,286,295-296,298,302,312-313,315,320-321,323-326,362-363,365
+tests/parsing_markdown/test_image_conversion.py
+  s_4a649c9aac11df::t_cac1e90856716f 4-5,43-51,53,55-65
+  s_4a649c9aac11df::t_be1025086340a3 20,25-31,34-37,42,66-67,77-79,81-87,91-93,100,102,110
+  s_4a649c9aac11df::t_3ab3be1518be65 38-41
+requirements.txt
+  s_4a649c9aac11df::t_37a57bd7e3a036 10
+scripts/parsing_markdown/image_conversion.py
+  s_4a649c9aac11df::t_d5b20dd02a5f38 74,86
+  s_4a649c9aac11df::t_b9b709ba28849a 29,31,47,49-67,71-73,75-85,87-91,96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8d8afcd31d75ea03c4d6f2b18e3520ea001bad95",
+  "prompts": {},
+  "humans": {
+    "h_1197a506f6c7d6": {
+      "author": "Alex Blake-Goudemond <alexgoudemond@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_4a649c9aac11df": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "33b9a385-76c3-449a-9adb-9788be51de18",
+        "model": "unknown"
+      },
+      "human_author": "Alex Blake-Goudemond <alex.blake.goudemond@gmail.com>"
+    }
+  }
+}
