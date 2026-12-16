@@ -1,0 +1,19 @@
+.github/workflows/convert-build-deploy.yml
+  s_4a649c9aac11df::t_ff5550320ff188 46-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dc0c45e87c8749f63954c5caadf79d38c83512f5",
+  "prompts": {},
+  "sessions": {
+    "s_4a649c9aac11df": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "33b9a385-76c3-449a-9adb-9788be51de18",
+        "model": "unknown"
+      },
+      "human_author": "Alex Blake-Goudemond <alex.blake.goudemond@gmail.com>"
+    }
+  }
+}
