@@ -105,6 +105,7 @@ class ObsidianToJekyllConverter:
     SECTION_FOLDERS = ['journey', 'community', 'playground']
     IMAGE_ASSET_GLOBS = ('*.png', '*.jpg', '*.jpeg', '*.gif', '*.svg', '*.webp')
     IMAGE_SUFFIXES = {'.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp'}
+    IMAGE_CONVERSION_EXEMPT_ASSET_FOLDERS = {'88x31'}
     IMAGE_POPUPS_DATA_FILENAME = 'image_popups.yml'
 
     def __init__(self, obsidian_vault_location: Path, output_location: Path, source_location: Path):
@@ -173,36 +174,26 @@ class ObsidianToJekyllConverter:
                 except yaml.YAMLError as exc:
                     raise RuntimeError(f"Invalid Jekyll data YAML: '{data_file}'") from exc
 
-    # todo: refactor - getting long
     def copy_vault_images_into_assets_directory(self) -> None:
         assets_root = self.output_location / 'assets'
         output_sources: dict[Path, Path] = {}
-        pending_images: list[tuple[Path, Path]] = []
+        pending_images: list[tuple[Path, Path, bool]] = []
+        self.get_images_to_convert(assets_root, output_sources, pending_images)
+
+        for image_file, dest_path, convert_image in pending_images:
+            dest_path.parent.mkdir(parents=True, exist_ok=True)
+            transform = convert_image_to_webp if convert_image else None
+            self.site_sync.sync_file(image_file, dest_path, transform=transform)
+
+    def get_images_to_convert(self,
+                              assets_root: Path,
+                              output_sources: dict[Path, Path],
+                              pending_images: list[tuple[Path, Path, bool]]):
         for glob_pattern in self.IMAGE_ASSET_GLOBS:
             for image_file in self.obsidian_vault_location.rglob(glob_pattern):
-                relative_path = image_file.relative_to(self.obsidian_vault_location)
-                bucket_parts = relative_path.parts
-                if bucket_parts and bucket_parts[0] == 'assets':
-                    # The vault's reserved `assets/` directory is already the
-                    # target root for the output tree
-                    bucket_parts = bucket_parts[1:]
-                # Bucket by the vault's top-level parent directory (e.g. '88x31',
-                # 'posts') rather than preserving the full nested path — images
-                # land flat inside that bucket.
-                if len(bucket_parts) > 1:
-                    top_level_dir = bucket_parts[0]
-                    dest_dir = assets_root / top_level_dir
-                else:
-                    # Image sits directly at the vault root, with no parent dir.
-                    dest_dir = assets_root
+                dest_dir = self.get_destination_directory_for_image(assets_root, image_file)
                 dest_dir.mkdir(parents=True, exist_ok=True)
-                suffix = image_file.suffix.lower()
-                format_suffix = f'-from-{suffix[1:]}' if suffix in {'.svg', '.gif'} else ''
-                dest_path = dest_dir / (
-                    image_file.name
-                    if suffix == '.webp'
-                    else f'{image_file.stem}{format_suffix}.webp'
-                )
+                dest_path, image_to_be_converted = self.get_converted_image_path(assets_root, dest_dir, image_file)
                 previous_source = output_sources.get(dest_path)
                 if previous_source is not None and previous_source != image_file:
                     raise ValueError(
@@ -210,11 +201,38 @@ class ObsidianToJekyllConverter:
                         f"'{previous_source}' and '{image_file}'."
                     )
                 output_sources[dest_path] = image_file
-                pending_images.append((image_file, dest_path))
+                pending_images.append((image_file, dest_path, image_to_be_converted))
 
-        for image_file, dest_path in pending_images:
-            dest_path.parent.mkdir(parents=True, exist_ok=True)
-            self.site_sync.sync_file(image_file, dest_path, transform=convert_image_to_webp)
+    def get_converted_image_path(self, assets_root: Path, dest_dir: Path, image_file: Path) -> tuple[Path, Any]:
+        suffix = image_file.suffix.lower()
+        image_to_be_converted = dest_dir.relative_to(assets_root).as_posix() not in (
+            self.IMAGE_CONVERSION_EXEMPT_ASSET_FOLDERS
+        )
+        format_suffix = f'-from-{suffix[1:]}' if suffix in {'.svg', '.gif'} else ''
+        dest_path = dest_dir / (
+            image_file.name
+            if suffix == '.webp' or not image_to_be_converted
+            else f'{image_file.stem}{format_suffix}.webp'
+        )
+        return dest_path, image_to_be_converted
+
+    def get_destination_directory_for_image(self, assets_root: Path, image_file: Path) -> Path:
+        relative_path = image_file.relative_to(self.obsidian_vault_location)
+        bucket_parts = relative_path.parts
+        if bucket_parts and bucket_parts[0] == 'assets':
+            # The vault's reserved `assets/` directory is already the
+            # target root for the output tree
+            bucket_parts = bucket_parts[1:]
+        # Bucket by the vault's top-level parent directory (e.g. '88x31',
+        # 'posts') rather than preserving the full nested path — images
+        # land flat inside that bucket.
+        if len(bucket_parts) > 1:
+            top_level_dir = bucket_parts[0]
+            dest_dir = assets_root / top_level_dir
+        else:
+            # Image sits directly at the vault root, with no parent dir.
+            dest_dir = assets_root
+        return dest_dir
 
     def parse_markdown_files_for_jekyll(
             self, note_path_lookup: dict[str, str],

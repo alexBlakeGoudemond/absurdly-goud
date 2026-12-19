@@ -136,7 +136,7 @@ class TestRunEndToEnd(unittest.TestCase):
         self.run_converter(converter)
 
         self.assertTrue(
-            (self.output / "assets" / "88x31" / "free-real-estate-from-svg.webp").exists()
+            (self.output / "assets" / "88x31" / "free-real-estate.svg").exists()
         )
         self.assertFalse(
             (self.output / "88x31" / "memes-as-buttons" / "free-real-estate.svg").exists()
@@ -251,7 +251,7 @@ class TestRunEndToEnd(unittest.TestCase):
         self.run_converter(converter)
 
         about = (self.output / "about" / "about.md").read_text(encoding="utf-8")
-        self.assertIn('popup_preview="assets/88x31/calculating-puzzled-from-gif.webp"', about)
+        self.assertIn('popup_preview="assets/88x31/calculating-puzzled.gif"', about)
 
     def test_inline_image_with_no_popup_entry_falls_back_end_to_end(self):
         buttons_dir = self.vault / "assets" / "88x31" / "buttons-memes"
@@ -270,7 +270,7 @@ class TestRunEndToEnd(unittest.TestCase):
         self.run_converter(converter)
 
         about = (self.output / "about" / "about.md").read_text(encoding="utf-8")
-        self.assertIn('popup_src="assets/88x31/calculating-puzzled-from-gif.webp"', about)
+        self.assertIn('popup_src="assets/88x31/calculating-puzzled.gif"', about)
         self.assertIn('popup_blurb="No details yet"', about)
 
 
