@@ -1,0 +1,42 @@
+scripts/obsidian_to_jekyll.py
+  s_2631d7d8bd762d::t_84dc9f9efbf1bd 194,219
+  s_2631d7d8bd762d::t_ef3f279cde7277 196,206
+  s_2631d7d8bd762d::t_9cd6ef939ad449 181-188
+  s_2631d7d8bd762d::t_0fdf4924d394cd 204,208-214
+  s_2631d7d8bd762d::t_101f1c621704dd 189-191
+  s_2631d7d8bd762d::t_398dd7210a8b19 180
+  s_2631d7d8bd762d::t_cc3ba94edc616b 207
+  s_2631d7d8bd762d::t_82202be085119c 215-218
+  s_2631d7d8bd762d::t_b3e83d94da79a6 220-222
+  s_4a649c9aac11df::t_24e22e9e68f003 108,223-235
+absurdly-goud-obsidian/data/badges.yml
+  s_4a649c9aac11df::t_601f41f7785327 3,8,12,16,20,24,28,32,37,41
+tests/obsidian_to_jekyll/test_obsidian_to_jekyll_generating_site_src.py
+  s_4a649c9aac11df::t_bb01b9d600554c 229,232-234,236,239-243,245,250,256-260,262,291,308,328,334,346,372-387
+tests/obsidian_to_jekyll/test_obsidian_to_jekyll_run.py
+  s_4a649c9aac11df::t_d19ab4837a408d 139,254,273
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d18f83ccfcb6f9e234328f03d94c32a03a6aa268",
+  "prompts": {},
+  "sessions": {
+    "s_2631d7d8bd762d": {
+      "agent_id": {
+        "tool": "github-copilot-jetbrains",
+        "id": "1797655759804",
+        "model": "unknown"
+      },
+      "human_author": "Alex Blake-Goudemond <alex.blake.goudemond@gmail.com>"
+    },
+    "s_4a649c9aac11df": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "33b9a385-76c3-449a-9adb-9788be51de18",
+        "model": "unknown"
+      },
+      "human_author": "Alex Blake-Goudemond <alex.blake.goudemond@gmail.com>"
+    }
+  }
+}
